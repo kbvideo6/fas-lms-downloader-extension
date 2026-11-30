@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FAS LMS Coursework Downloader</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon48.png" alt="FAS LMS Downloader" class="brand-icon" width="38" height="38" />
+        <div>
+          <h1>FAS LMS Coursework Downloader</h1>
+          <p class="subtitle">USJP Faculty of Applied Sciences &middot; <code>lms.fas.sjp.ac.lk</code></p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="counters" aria-live="polite">
+          <span class="counter-pill"><strong id="totalCount">0</strong> courses</span>
+          <span class="counter-pill counter-selected"><strong id="selectedCount">0</strong> selected</span>
+        </div>
+
+        <span id="authBadge" class="status-badge status-loading">
+          <span class="status-dot"></span>
+          <span id="authBadgeText">Checking session…</span>
+        </span>
+
+        <button id="loginBtn" class="btn btn-warning hidden" type="button">
+          Open LMS Login
+        </button>
+
+        <button id="refreshBtn" class="btn btn-secondary" type="button">
+          Refresh Courses
+        </button>
+      </div>
+    </header>
+
+    <!-- Search, Filter Chips & Grouping Controls -->
+    <section class="toolbar" aria-label="Course filters and grouping">
+      <div class="toolbar-row">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M8.5 3a5.5 5.5 0 1 0 3.473 9.765l3.631 3.631a.75.75 0 1 0 1.06-1.06l-3.63-3.632A5.5 5.5 0 0 0 8.5 3ZM4.5 8.5a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z" clip-rule="evenodd" />
+          </svg>
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="Search by course code, title, subject, or year (e.g. PHY 201, MAT 20xx, 2026)…"
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="grouping-controls">
+          <div class="segmented" role="group" aria-label="Group courses by">
+            <button id="groupSubjectBtn" class="seg-btn active" type="button" data-group="subject">
+              Group by Subject
+            </button>
+            <button id="groupYearBtn" class="seg-btn" type="button" data-group="year">
+              Group by Year &amp; Semester
+            </button>
+          </div>
+
+          <button id="selectVisibleBtn" class="btn btn-ghost btn-sm" type="button">Select Visible</button>
+          <button id="clearSelectionBtn" class="btn btn-ghost btn-sm" type="button">Clear</button>
+        </div>
+      </div>
+
+      <div class="chips-row" role="toolbar" aria-label="Quick filters">
+        <button class="chip active" type="button" data-filter="all">All</button>
+        <button class="chip" type="button" data-filter="y2s2">2nd Year Sem II</button>
+        <button class="chip" type="button" data-filter="2026">2026 / Current</button>
+        <button class="chip" type="button" data-filter="physics">Physics</button>
+        <button class="chip" type="button" data-filter="ees">EES</button>
+        <button class="chip" type="button" data-filter="mathematics">Mathematics</button>
+
+        <span class="chip-divider" aria-hidden="true"></span>
+
+        <button id="hideArchivesChip" class="chip chip-toggle" type="button" aria-pressed="false">
+          Hide Archives
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Course List -->
+    <main id="courseContainer" class="course-container">
+      <div id="stateBanner" class="state-banner">
+        <div class="spinner" id="stateSpinner"></div>
+        <h2 id="stateTitle">Connecting to FAS LMS…</h2>
+        <p id="stateMessage">Fetching your enrolled courses using your active Chrome session.</p>
+        <button id="stateLoginBtn" class="btn btn-primary hidden" type="button">Open LMS Login Page</button>
+      </div>
+      <div id="groupsRoot" class="groups-root hidden"></div>
+    </main>
+
+    <!-- Sticky Bottom Action Bar + Progress & Log -->
+    <footer class="dock">
+      <div id="logDrawer" class="log-drawer hidden">
+        <div class="log-header">
+          <span class="log-title" id="logSummaryTitle">Activity &amp; Summary Log</span>
+          <div class="log-actions">
+            <button id="clearLogBtn" class="btn btn-ghost btn-xs" type="button">Clear Log</button>
+            <button id="closeLogBtn" class="btn btn-ghost btn-xs" type="button">Hide</button>
+          </div>
+        </div>
+        <div id="logList" class="log-list" role="log" aria-live="polite"></div>
+      </div>
+
+      <div id="progressPanel" class="progress-panel hidden">
+        <div class="progress-meta">
+          <span id="progressPhase" class="progress-phase">Scanning courses…</span>
+          <span id="progressStats" class="progress-stats">0 / 0 files &middot; 0 B</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div id="progressDetail" class="progress-detail">Preparing…</div>
+      </div>
+
+      <div class="dock-bar">
+        <div class="dock-options">
+          <label class="opt-field">
+            <span>ZIP Structure</span>
+            <select id="sortModeSelect">
+              <option value="subject">Subject / Course / Section</option>
+              <option value="course">Course / Section</option>
+            </select>
+          </label>
+
+          <label class="opt-check">
+            <input id="includeExternalChk" type="checkbox" checked />
+            <span>Include <code>external_links.txt</code></span>
+          </label>
+
+          <label class="opt-check opt-size">
+            <input id="maxSizeToggle" type="checkbox" />
+            <span>Skip files &gt;</span>
+            <input id="maxSizeInput" type="number" min="1" max="4096" step="1" value="100" disabled />
+            <span>MB</span>
+          </label>
+
+          <label class="opt-field opt-conc">
+            <span>Workers</span>
+            <select id="concurrencySelect">
+              <option value="2">2</option>
+              <option value="4" selected>4</option>
+              <option value="6">6</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="dock-buttons">
+          <button id="toggleLogBtn" class="btn btn-secondary" type="button">
+            Log <span id="logBadge" class="mini-badge hidden">0</span>
+          </button>
+          <button id="cancelBtn" class="btn btn-danger hidden" type="button">Cancel</button>
+          <button id="downloadBtn" class="btn btn-primary" type="button" disabled>
+            Download Selected as ZIP
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
